@@ -16,13 +16,6 @@ Türk Dil Kurumu (TDK) kurallarına göre **yazım yanlışlarını**, **noktala
 3. [Google AI Studio](https://aistudio.google.com/apikey) üzerinden ücretsiz bir Gemini API anahtarı alıp yapıştırın ve **Kaydet**'e basın.
 4. Metninizi yazın ve **Metni Denetle** (`Ctrl + Enter`) düğmesine tıklayın.
 
-## GitHub Pages ile Herkese Açık Yayınlama
-
-1. Bu depodaki dosyaları GitHub'da herkese açık (**Public**) bir depoya yükleyin.
-2. Depo ayarlarından **Settings → Pages** bölümüne gidin.
-3. **Source** kısmından **Deploy from a branch** seçeneğini, dal olarak `main` ve klasör olarak `/ (root)` seçip **Save** deyin.
-4. Birkaç dakika içinde `https://<kullanici-adiniz>.github.io/<depo-adiniz>/` adresinden herkesin erişebileceği canlı bağlantınız hazır olur.
-
 ## Lisans
 
 Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
