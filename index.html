@@ -10,20 +10,28 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet">
   <script>
+    (function() {
+      const savedTheme = localStorage.getItem('turkce_asistan_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           colors: {
-            ink: '#202a27',
-            muted: '#64706a',
-            paper: '#f6f5ef',
-            card: '#fffefa',
-            forest: '#315c4b',
-            forestDark: '#234638',
-            forestSoft: '#e7efe9',
-            terracotta: '#b96843',
-            terracottaSoft: '#f8eee7',
-            line: '#e3e5da'
+            ink: 'var(--color-ink)',
+            muted: 'var(--color-muted)',
+            paper: 'var(--color-paper)',
+            card: 'var(--color-card)',
+            forest: 'var(--color-forest)',
+            forestDark: 'var(--color-forest-dark)',
+            forestSoft: 'var(--color-forest-soft)',
+            terracotta: 'var(--color-terracotta)',
+            terracottaSoft: 'var(--color-terracotta-soft)',
+            line: 'var(--color-line)'
           },
           fontFamily: {
             sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -34,20 +42,59 @@
     };
   </script>
   <style>
+    :root {
+      --color-ink: #202a27;
+      --color-muted: #64706a;
+      --color-paper: #f6f5ef;
+      --color-card: #fffefa;
+      --color-forest: #315c4b;
+      --color-forest-dark: #234638;
+      --color-forest-soft: #e7efe9;
+      --color-terracotta: #b96843;
+      --color-terracotta-soft: #f8eee7;
+      --color-line: #e3e5da;
+      --color-filter-bar: #faf9f3;
+    }
+    html.dark {
+      --color-ink: #e8edea;
+      --color-muted: #9aa7a0;
+      --color-paper: #121715;
+      --color-card: #19201d;
+      --color-forest: #4c8c72;
+      --color-forest-dark: #386b56;
+      --color-forest-soft: #22322b;
+      --color-terracotta: #d9825b;
+      --color-terracotta-soft: #33221b;
+      --color-line: #2a3530;
+      --color-filter-bar: #151c19;
+    }
     body {
       background:
         radial-gradient(circle at 8% 4%, rgba(204, 220, 205, 0.42), transparent 28rem),
         radial-gradient(circle at 92% 18%, rgba(231, 239, 233, 0.55), transparent 26rem),
-        #f6f5ef;
+        var(--color-paper);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    html.dark body {
+      background:
+        radial-gradient(circle at 8% 4%, rgba(49, 92, 75, 0.16), transparent 28rem),
+        radial-gradient(circle at 92% 18%, rgba(35, 70, 56, 0.18), transparent 26rem),
+        var(--color-paper);
+    }
+    .filter-bar-bg {
+      background-color: var(--color-filter-bar);
     }
     .glass-shadow {
       box-shadow: 0 18px 50px rgba(35, 54, 44, 0.08);
+    }
+    html.dark .glass-shadow {
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
     }
     textarea::-webkit-scrollbar {
       width: 8px;
     }
     textarea::-webkit-scrollbar-thumb {
-      background: #d5d8cc;
+      background: var(--color-line);
       border-radius: 9999px;
     }
   </style>
@@ -55,7 +102,7 @@
 <body class="text-ink font-sans min-h-screen flex flex-col antialiased selection:bg-forestSoft selection:text-forest">
 
   <!-- Üst Bilgi Şeridi -->
-  <div class="bg-forest text-white/95 text-xs py-2 px-4 sm:px-8 border-b border-forestDark">
+  <div class="bg-[#234638] text-white/95 text-xs py-2 px-4 sm:px-8 border-b border-forestDark">
     <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2 font-medium tracking-wide">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-300"></span>
@@ -76,10 +123,16 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line bg-paper text-xs font-semibold text-forest">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>API Hazır</span>
-        </span>
+        <button id="themeToggleBtn" type="button" aria-label="Tema Değiştir"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line bg-paper hover:bg-forestSoft hover:text-forest text-xs font-semibold transition cursor-pointer">
+          <svg id="themeIconSun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+          </svg>
+          <svg id="themeIconMoon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+          </svg>
+          <span id="themeToggleLabel">Koyu Tema</span>
+        </button>
       </div>
     </div>
   </header>
@@ -105,7 +158,7 @@
     <section class="bg-card border border-line rounded-2xl glass-shadow overflow-hidden">
 
       <!-- Filtre Çubuğu -->
-      <div class="px-5 sm:px-7 py-3.5 bg-[#faf9f3] border-b border-line flex flex-wrap items-center justify-between gap-3">
+      <div class="px-5 sm:px-7 py-3.5 filter-bar-bg border-b border-line flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2 text-xs font-bold text-ink/80 uppercase tracking-wider">
           <svg class="w-4 h-4 text-forest" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
@@ -279,7 +332,7 @@
         </div>
         <div>
           <strong class="block text-ink font-bold mb-1.5">Gizlilik ve Veri Güvenliği</strong>
-          <p>Girilen metinler hiçbir üçüncü taraf veritabanında kayıt altına alınmaz ve arşivlenmez. İstekler doğrudan tarayıcınız üzerinden kendi Gemini API anahtarınızla Google Gemini API'ye iletilir.</p>
+          <p>Girilen metinler hiçbir üçüncü taraf veritabanında kayıt altına alınmaz ve arşivlenmez. Yazılan metinler yalnızca anlık dil ve yazım denetimi sonucunu üretmek amacıyla işlenir; sayfa kapatıldığında tüm veriler bellekten silinir.</p>
         </div>
         <div>
           <strong class="block text-ink font-bold mb-1.5">Kullanım Koşulları ve Sorumluluk Reddi</strong>
@@ -358,6 +411,34 @@
   function getActiveApiKey() {
     return apiKey;
   }
+
+
+  // Tema Yönetimi (Açık / Koyu Tema)
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  const themeIconSun = document.getElementById('themeIconSun');
+  const themeIconMoon = document.getElementById('themeIconMoon');
+  const themeToggleLabel = document.getElementById('themeToggleLabel');
+
+  function syncThemeUI() {
+    const isDark = document.documentElement.classList.contains('dark');
+    if (isDark) {
+      themeIconSun.classList.remove('hidden');
+      themeIconMoon.classList.add('hidden');
+      themeToggleLabel.textContent = 'Açık Tema';
+    } else {
+      themeIconSun.classList.add('hidden');
+      themeIconMoon.classList.remove('hidden');
+      themeToggleLabel.textContent = 'Koyu Tema';
+    }
+  }
+
+  syncThemeUI();
+
+  themeToggleBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('turkce_asistan_theme', isDark ? 'dark' : 'light');
+    syncThemeUI();
+  });
 
   // Filtre Butonları Etkileşimi
   const filterButtons = document.querySelectorAll('.filter-btn');
@@ -498,7 +579,7 @@
       }
     }
 
-    throw lastError || new Error('Gemini API servisine ulaşılamadı.');
+    throw lastError || new Error('Denetim servisine şu anda ulaşılamadı.');
   }
 
   // Ana Denetim İşlemi
@@ -611,12 +692,7 @@ Kapalı olan filtre kategorilerine ait hataları düzeltme ve bulgular listesine
       responseCache.set(cacheKey, parsed);
       renderResults(parsed);
     } catch (err) {
-      if (err.message === 'MISSING_API_KEY') {
-        showToast('Lütfen önce geçerli bir Gemini API anahtarı kaydedin.', 'error');
-        toggleApiPanel(true);
-      } else {
-        showToast(`Denetim sırasında bir bağlantı sorunu oluştu: ${err.message}`, 'error');
-      }
+      showToast(`Denetim sırasında bir bağlantı sorunu oluştu: ${err.message}`, 'error');
     } finally {
       setLoading(false);
     }
@@ -713,8 +789,7 @@ Kapalı olan filtre kategorilerine ait hataları düzeltme ve bulgular listesine
       title: 'Gizlilik Politikası',
       html: `
         <p><strong>1. Veri Toplama ve İşleme:</strong> Türkçe Asistan uygulaması, kullanıcıların girdiği metinleri hiçbir uygulama sunucusunda veya veritabanında saklamaz ve kayıt altına almaz.</p>
-        <p><strong>2. Anlık İşleme İlkesi:</strong> Yazılan metinler yalnızca dil ve yazım denetimi sonucunu üretmek amacıyla doğrudan tarayıcınızdan Google Gemini API'ye gönderilir; sayfa kapatıldığında veya yenilendiğinde tüm metinler bellekten silinir.</p>
-        <p><strong>3. API Anahtarı Güvenliği:</strong> Girdiğiniz API anahtarı yalnızca kendi tarayıcınızın yerel depolama alanında (localStorage) tutulur.</p>
+        <p><strong>2. Anlık İşleme İlkesi:</strong> Yazılan metinler yalnızca dil ve yazım denetimi sonucunu üretmek amacıyla işlenir; sayfa kapatıldığında veya yenilendiğinde tüm metinler bellekten silinir.</p>
       `
     },
     terms: {
