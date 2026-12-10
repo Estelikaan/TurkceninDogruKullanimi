@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Yapay zekâ destekli, açık kaynaklı Türkçe yazım, noktalama ve Türkçe karşılık denetim aracı.">
+  <title>Türkçe Asistan | Dil ve Yazım Denetmeni</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,500&display=swap" rel="stylesheet">
+  <script>
+    (function() {
+      const savedTheme = localStorage.getItem('turkce_asistan_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    })();
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            ink: 'var(--color-ink)',
+            muted: 'var(--color-muted)',
+            paper: 'var(--color-paper)',
+            card: 'var(--color-card)',
+            forest: 'var(--color-forest)',
+            forestDark: 'var(--color-forest-dark)',
+            forestSoft: 'var(--color-forest-soft)',
+            terracotta: 'var(--color-terracotta)',
+            terracottaSoft: 'var(--color-terracotta-soft)',
+            line: 'var(--color-line)'
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --color-ink: #202a27;
+      --color-muted: #64706a;
+      --color-paper: #f6f5ef;
+      --color-card: #fffefa;
+      --color-forest: #315c4b;
+      --color-forest-dark: #234638;
+      --color-forest-soft: #e7efe9;
+      --color-terracotta: #b96843;
+      --color-terracotta-soft: #f8eee7;
+      --color-line: #e3e5da;
+      --color-filter-bar: #faf9f3;
+    }
+    html.dark {
+      --color-ink: #e8edea;
+      --color-muted: #9aa7a0;
+      --color-paper: #121715;
+      --color-card: #19201d;
+      --color-forest: #4c8c72;
+      --color-forest-dark: #386b56;
+      --color-forest-soft: #22322b;
+      --color-terracotta: #d9825b;
+      --color-terracotta-soft: #33221b;
+      --color-line: #2a3530;
+      --color-filter-bar: #151c19;
+    }
+    body {
+      background:
+        radial-gradient(circle at 8% 4%, rgba(204, 220, 205, 0.42), transparent 28rem),
+        radial-gradient(circle at 92% 18%, rgba(231, 239, 233, 0.55), transparent 26rem),
+        var(--color-paper);
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    html.dark body {
+      background:
+        radial-gradient(circle at 8% 4%, rgba(49, 92, 75, 0.16), transparent 28rem),
+        radial-gradient(circle at 92% 18%, rgba(35, 70, 56, 0.18), transparent 26rem),
+        var(--color-paper);
+    }
+    .filter-bar-bg {
+      background-color: var(--color-filter-bar);
+    }
+    .glass-shadow {
+      box-shadow: 0 18px 50px rgba(35, 54, 44, 0.08);
+    }
+    html.dark .glass-shadow {
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    }
+    textarea::-webkit-scrollbar {
+      width: 8px;
+    }
+    textarea::-webkit-scrollbar-thumb {
+      background: var(--color-line);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-ink font-sans min-h-screen flex flex-col antialiased selection:bg-forestSoft selection:text-forest">
+
+  <!-- Üst Bilgi Şeridi -->
+  <div class="bg-[#234638] text-white/95 text-xs py-2 px-4 sm:px-8 border-b border-forestDark">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 font-medium tracking-wide">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-300"></span>
+        <span>TÜRKÇE DİL VE YAZIM DENETMENİ</span>
+        <span class="opacity-50">|</span>
+        <span class="text-white/85">AÇIK KAYNAK · HERKES İÇİN</span>
+      </div>
+      <div class="text-white/80 hidden sm:block">TDK Kurallarına Uygun Anlık Denetim</div>
+    </div>
+  </div>
+
+  <!-- Ana Üst Başlık (Header) -->
+  <header class="border-b border-line/80 bg-card/70 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between">
+      <div>
+        <h2 class="font-bold text-ink tracking-tight text-base sm:text-lg leading-none">Türkçe Asistan</h2>
+        <span class="block text-[10px] tracking-[0.14em] uppercase text-muted font-semibold mt-1">Dil ve Yazım Denetmeni</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="themeToggleBtn" type="button" aria-label="Tema Değiştir"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line bg-paper hover:bg-forestSoft hover:text-forest text-xs font-semibold transition cursor-pointer">
+          <svg id="themeIconSun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+          </svg>
+          <svg id="themeIconMoon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+          </svg>
+          <span id="themeToggleLabel">Koyu Tema</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 py-8 sm:py-12">
+
+    <!-- Giriş Bölümü -->
+    <section class="text-center max-w-2xl mx-auto mb-8 sm:mb-10">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-card border border-line text-forest text-[11px] font-bold tracking-wider uppercase mb-4">
+        <span class="w-1.5 h-1.5 rounded-full bg-forest"></span>
+        Açık Kaynak · Dil ve Yazım Rehberi
+      </div>
+      <h1 class="font-serif text-4xl sm:text-6xl font-medium tracking-tight text-ink leading-[1.05] mb-3">
+        Kelimelerine <span class="text-forest italic">özen</span> kat.
+      </h1>
+      <p class="text-muted text-sm sm:text-base leading-relaxed">
+        Metnini aşağıya yaz veya yapıştır; seçtiğin filtrelere göre yazım, noktalama ve Türkçe karşılık denetimini anında gerçekleştir.
+      </p>
+    </section>
+
+    <!-- Çalışma Alanı Kartı -->
+    <section class="bg-card border border-line rounded-2xl glass-shadow overflow-hidden">
+
+      <!-- Filtre Çubuğu -->
+      <div class="px-5 sm:px-7 py-3.5 filter-bar-bg border-b border-line flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 text-xs font-bold text-ink/80 uppercase tracking-wider">
+          <svg class="w-4 h-4 text-forest" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path>
+          </svg>
+          <span>Düzeltme Filtreleri:</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2" id="filterGroup">
+          <button type="button" data-filter="spelling" aria-pressed="true"
+            class="filter-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition select-none bg-forest text-white border-forest shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+            </svg>
+            <span>Yazım Yanlışları</span>
+          </button>
+
+          <button type="button" data-filter="punctuation" aria-pressed="true"
+            class="filter-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition select-none bg-forest text-white border-forest shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+            </svg>
+            <span>Noktalama ve Büyük Harf</span>
+          </button>
+
+          <button type="button" data-filter="turkishEquivalents" aria-pressed="true"
+            class="filter-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition select-none bg-forest text-white border-forest shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+            </svg>
+            <span>Türkçe Karşılıklar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Metin Giriş Alanı -->
+      <div class="p-5 sm:p-7">
+        <textarea id="inputText" maxlength="4000"
+          class="w-full min-h-[180px] resize-y border-0 outline-none bg-transparent text-ink text-base leading-relaxed placeholder:text-muted/50 disabled:opacity-60"
+          placeholder="Denetlemek istediğiniz kelimeyi veya metni buraya yazınız..."></textarea>
+
+        <!-- Alt Araç Çubuğu -->
+        <div class="pt-4 mt-2 border-t border-line/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3 text-xs text-muted">
+            <span><strong id="charCount" class="text-ink font-semibold">0</strong> / 4000 karakter</span>
+            <span class="hidden sm:inline">·</span>
+            <span class="hidden sm:inline">Kısayol: Ctrl + Enter</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+            <button id="sampleBtn" type="button"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-forest bg-forestSoft/70 hover:bg-forestSoft transition disabled:opacity-50">
+              Örnek Metin
+            </button>
+            <button id="clearBtn" type="button"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-semibold text-muted hover:text-ink hover:bg-paper transition disabled:opacity-50">
+              Temizle
+            </button>
+            <button id="analyzeBtn" type="button"
+              style="background-color: #315c4b; color: #ffffff;"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-sm hover:opacity-95 active:scale-[0.99] transition cursor-pointer disabled:opacity-70">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+              </svg>
+              <span id="analyzeBtnText">Metni Denetle</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Uyarı / Bildirim Kutusu -->
+    <div id="toastBox" class="hidden mt-5 p-4 rounded-xl border text-xs sm:text-sm flex items-start gap-3"></div>
+
+    <!-- Sonuçlar Bölümü -->
+    <section id="resultsSection" class="hidden mt-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg sm:text-xl font-bold text-ink">Denetim Sonuçları</h2>
+        <span id="statusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-forestSoft text-forest">Tamamlandı</span>
+      </div>
+
+      <!-- Kısıtlama / Reddedilme Mesajı (Sohbet Engeli) -->
+      <div id="guardrailBox" class="hidden bg-terracottaSoft border border-terracotta/30 rounded-2xl p-5 text-ink">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-lg bg-terracotta/15 text-terracotta flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="font-bold text-sm text-terracotta mb-1">Yalnızca Türkçe Dil ve Yazım Denetimi</h3>
+            <p id="guardrailText" class="text-xs sm:text-sm text-ink/85 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Düzeltilmiş Metin ve Açıklamalar Izgarası -->
+      <div id="resultCardsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Sol Kart: Düzeltilmiş Metin -->
+        <article class="lg:col-span-7 bg-card border border-line rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-muted">Önerilen Doğru Biçim</span>
+              <span id="appliedFiltersNote" class="text-[11px] text-forest font-medium"></span>
+            </div>
+            <div id="correctedOutput" class="text-ink text-base leading-relaxed whitespace-pre-wrap bg-paper/70 border border-line/70 rounded-xl p-4 min-h-[110px]"></div>
+          </div>
+
+          <div class="mt-4 pt-4 border-t border-line/70 flex flex-wrap items-center justify-between gap-3">
+            <button id="copyResultBtn" type="button"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-forestSoft text-forest hover:bg-forest hover:text-white text-xs font-bold transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+              </svg>
+              <span id="copyBtnLabel">Düzeltilmiş Metni Kopyala</span>
+            </button>
+            <div id="statsSummary" class="text-xs text-muted font-medium"></div>
+          </div>
+        </article>
+
+        <!-- Sağ Kart: Gerekçeler -->
+        <article class="lg:col-span-5 bg-card border border-line rounded-2xl p-5 sm:p-6">
+          <span class="block text-[11px] font-bold uppercase tracking-wider text-muted mb-3">Tespitler ve Gerekçeler</span>
+          <div id="findingsContainer" class="space-y-3 max-h-[360px] overflow-y-auto pr-1"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Bilgi Kartları -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-10">
+      <div class="bg-card/80 border border-line rounded-2xl p-5">
+        <div class="w-8 h-8 rounded-lg bg-forestSoft text-forest flex items-center justify-center mb-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+        </div>
+        <h3 class="font-bold text-sm text-ink mb-1">Tek Kelime ve Bağlam Analizi</h3>
+        <p class="text-xs text-muted leading-relaxed">Tek bir kelimede veya uzun paragraflarda yazım hatalarını bağlamına göre anında tespit eder.</p>
+      </div>
+
+      <div class="bg-card/80 border border-line rounded-2xl p-5">
+        <div class="w-8 h-8 rounded-lg bg-forestSoft text-forest flex items-center justify-center mb-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
+          </svg>
+        </div>
+        <h3 class="font-bold text-sm text-ink mb-1">Seçici Filtreleme</h3>
+        <p class="text-xs text-muted leading-relaxed">Sadece noktalama işaretlerini düzeltmesini istersen yazım yanlışlarına hiç dokunmadan yalnızca noktalamayı düzenler.</p>
+      </div>
+
+      <div class="bg-card/80 border border-line rounded-2xl p-5">
+        <div class="w-8 h-8 rounded-lg bg-forestSoft text-forest flex items-center justify-center mb-3">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+          </svg>
+        </div>
+        <h3 class="font-bold text-sm text-ink mb-1">Odaklı Dil Denetimi</h3>
+        <p class="text-xs text-muted leading-relaxed">Sohbet robotu olarak kullanılamaz; yalnızca Türkçeyi doğru, özenli ve kurallarına uygun kullanmaya odaklanır.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Alt Bilgi (Footer) ve Yasal Metinler -->
+  <footer class="border-t border-line bg-card/90 mt-12">
+    <div class="max-w-5xl mx-auto px-4 sm:px-8 py-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pb-6 border-b border-line/80 text-xs text-muted leading-relaxed">
+        <div>
+          <strong class="block text-ink font-bold mb-1.5">Türkçe Asistan</strong>
+          <p class="font-medium text-ink/80">Açık Kaynaklı Dil ve Yazım Denetmeni</p>
+          <p class="mt-1">Türkçeyi doğru, güzel ve kurallarına uygun kullanma bilincini geliştirmek amacıyla herkesin kullanımına açık olarak hazırlanmıştır.</p>
+        </div>
+        <div>
+          <strong class="block text-ink font-bold mb-1.5">Gizlilik ve Veri Güvenliği</strong>
+          <p>Girilen metinler hiçbir üçüncü taraf veritabanında kayıt altına alınmaz ve arşivlenmez. Yazılan metinler yalnızca anlık dil ve yazım denetimi sonucunu üretmek amacıyla işlenir; sayfa kapatıldığında tüm veriler bellekten silinir.</p>
+        </div>
+        <div>
+          <strong class="block text-ink font-bold mb-1.5">Kullanım Koşulları ve Sorumluluk Reddi</strong>
+          <p>Bu araç yalnızca Türkçe yazım, noktalama ve kelime denetimi için kullanılabilir. Yapay zekâ destekli öneriler bilgilendirme amaçlıdır; resmî yazışmalarda Türk Dil Kurumu (TDK) Yazım Kılavuzu esas alınmalıdır.</p>
+        </div>
+      </div>
+
+      <!-- Alt Bar ve API Ayarları -->
+      <div class="pt-5 flex flex-wrap items-center justify-between gap-4 text-[11px] text-muted">
+        <div>MIT Lisansı · Herkesin kullanımına ve katkısına açıktır.</div>
+
+        <div class="flex flex-wrap items-center gap-4">
+          <button type="button" data-legal="privacy" class="hover:text-forest underline underline-offset-2">Gizlilik Politikası</button>
+          <button type="button" data-legal="terms" class="hover:text-forest underline underline-offset-2">Kullanım Şartları</button>
+          <button type="button" data-legal="kvkk" class="hover:text-forest underline underline-offset-2">KVKK Aydınlatma Metni</button>
+
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Yasal Bilgilendirme Modalı -->
+  <div id="legalModal" class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-card border border-line rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-line">
+        <h3 id="legalModalTitle" class="font-bold text-base text-ink">Bilgilendirme</h3>
+        <button id="closeLegalModal" type="button" class="text-muted hover:text-ink p-1 rounded-lg">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="legalModalBody" class="py-4 text-xs sm:text-sm text-muted leading-relaxed space-y-2.5 max-h-[60vh] overflow-y-auto"></div>
+      <div class="pt-3 border-t border-line flex justify-end">
+        <button id="confirmLegalModal" type="button" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-bold hover:bg-forestDark transition">
+          Anladım
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // Sabit tanımlı API anahtarı (kullanıcıdan istenmez)
+  const apiKey = "AQ.Ab8RN6J_PWL9qHDxyQpkD7FpouSXY64RPLZglbeL6UU5QXTltg";
+
+  // DOM Elemanları
+  const inputText = document.getElementById('inputText');
+  const charCount = document.getElementById('charCount');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const analyzeBtnText = document.getElementById('analyzeBtnText');
+  const clearBtn = document.getElementById('clearBtn');
+  const sampleBtn = document.getElementById('sampleBtn');
+  const toastBox = document.getElementById('toastBox');
+  const resultsSection = document.getElementById('resultsSection');
+  const guardrailBox = document.getElementById('guardrailBox');
+  const guardrailText = document.getElementById('guardrailText');
+  const resultCardsGrid = document.getElementById('resultCardsGrid');
+  const correctedOutput = document.getElementById('correctedOutput');
+  const findingsContainer = document.getElementById('findingsContainer');
+  const statsSummary = document.getElementById('statsSummary');
+  const statusBadge = document.getElementById('statusBadge');
+  const appliedFiltersNote = document.getElementById('appliedFiltersNote');
+  const copyResultBtn = document.getElementById('copyResultBtn');
+  const copyBtnLabel = document.getElementById('copyBtnLabel');
+
+  // Filtre Durumları
+  const filterState = {
+    spelling: true,
+    punctuation: true,
+    turkishEquivalents: true
+  };
+
+  // Önbellek (Aynı metin ve filtre için anında sonuç)
+  const responseCache = new Map();
+
+  function getActiveApiKey() {
+    return apiKey;
+  }
+
+
+  // Tema Yönetimi (Açık / Koyu Tema)
+  const themeToggleBtn = document.getElementById('themeToggleBtn');
+  const themeIconSun = document.getElementById('themeIconSun');
+  const themeIconMoon = document.getElementById('themeIconMoon');
+  const themeToggleLabel = document.getElementById('themeToggleLabel');
+
+  function syncThemeUI() {
+    const isDark = document.documentElement.classList.contains('dark');
+    if (isDark) {
+      themeIconSun.classList.remove('hidden');
+      themeIconMoon.classList.add('hidden');
+      themeToggleLabel.textContent = 'Açık Tema';
+    } else {
+      themeIconSun.classList.add('hidden');
+      themeIconMoon.classList.remove('hidden');
+      themeToggleLabel.textContent = 'Koyu Tema';
+    }
+  }
+
+  syncThemeUI();
+
+  themeToggleBtn.addEventListener('click', () => {
+    const isDark = document.documentElement.classList.toggle('dark');
+    localStorage.setItem('turkce_asistan_theme', isDark ? 'dark' : 'light');
+    syncThemeUI();
+  });
+
+  // Filtre Butonları Etkileşimi
+  const filterButtons = document.querySelectorAll('.filter-btn');
+  filterButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.disabled) return;
+      const key = btn.dataset.filter;
+      filterState[key] = !filterState[key];
+      const active = filterState[key];
+      btn.setAttribute('aria-pressed', String(active));
+
+      if (active) {
+        btn.classList.remove('bg-card', 'text-muted', 'border-line', 'hover:border-forest/40');
+        btn.classList.add('bg-forest', 'text-white', 'border-forest', 'shadow-sm');
+      } else {
+        btn.classList.remove('bg-forest', 'text-white', 'border-forest', 'shadow-sm');
+        btn.classList.add('bg-card', 'text-muted', 'border-line', 'hover:border-forest/40');
+      }
+    });
+  });
+
+  // Karakter Sayacı
+  inputText.addEventListener('input', () => {
+    charCount.textContent = inputText.value.length;
+  });
+
+  // Örnek Metin Butonu
+  sampleBtn.addEventListener('click', () => {
+    const sample = 'Herkez online toplantı için link bekliyor ama ben hala baglanamadim, acaba saat kaç da başlayacak.';
+    inputText.value = sample;
+    charCount.textContent = sample.length;
+    toastBox.classList.add('hidden');
+    inputText.focus();
+  });
+
+  // Temizle Butonu
+  clearBtn.addEventListener('click', () => {
+    inputText.value = '';
+    charCount.textContent = '0';
+    resultsSection.classList.add('hidden');
+    toastBox.classList.add('hidden');
+    inputText.focus();
+  });
+
+  // Ctrl + Enter ile Gönderim
+  inputText.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      analyzeBtn.click();
+    }
+  });
+
+  // Bildirim Kutusu Gösterimi
+  function showToast(message, type = 'error') {
+    toastBox.classList.remove('hidden', 'bg-terracottaSoft', 'border-terracotta/30', 'text-terracotta', 'bg-forestSoft', 'border-forest/30', 'text-forest');
+    if (type === 'success' || type === 'info') {
+      toastBox.classList.add('bg-forestSoft', 'border-forest/30', 'text-forest');
+    } else {
+      toastBox.classList.add('bg-terracottaSoft', 'border-terracotta/30', 'text-terracotta');
+    }
+    toastBox.innerHTML = `
+      <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+      </svg>
+      <span>${escapeHtml(message)}</span>
+    `;
+  }
+
+  // Yükleniyor Durumu & Filtre Kilidi
+  function setLoading(isLoading) {
+    analyzeBtn.disabled = isLoading;
+    clearBtn.disabled = isLoading;
+    sampleBtn.disabled = isLoading;
+    inputText.disabled = isLoading;
+    filterButtons.forEach(btn => {
+      btn.disabled = isLoading;
+    });
+
+    if (isLoading) {
+      analyzeBtnText.textContent = 'Denetleniyor...';
+    } else {
+      analyzeBtnText.textContent = 'Metni Denetle';
+    }
+  }
+
+  // HTML Kaçış Fonksiyonu
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[m]));
+  }
+
+  // Hata Toleranslı Gemini API Çağrısı
+  async function callGeminiWithRetry(payload, retriesPerModel = 2) {
+    const currentKey = getActiveApiKey();
+    if (!currentKey) {
+      throw new Error('MISSING_API_KEY');
+    }
+
+    const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash-lite"];
+    const delays = [600, 1400];
+    let lastError = null;
+
+    for (const model of models) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(currentKey)}`;
+
+      for (let attempt = 0; attempt <= retriesPerModel; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (response.ok) {
+            return await response.json();
+          }
+
+          const errBody = await response.json().catch(() => ({}));
+          const apiMsg = errBody?.error?.message || `HTTP Hatası: ${response.status}`;
+          lastError = new Error(apiMsg);
+
+          if ((response.status === 503 || response.status === 429) && attempt < retriesPerModel) {
+            await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+            continue;
+          }
+          break;
+        } catch (error) {
+          lastError = error;
+          if (attempt < retriesPerModel) {
+            await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+          }
+        }
+      }
+    }
+
+    throw lastError || new Error('Denetim servisine şu anda ulaşılamadı.');
+  }
+
+  // Ana Denetim İşlemi
+  analyzeBtn.addEventListener('click', async () => {
+    const rawText = inputText.value.trim();
+    toastBox.classList.add('hidden');
+
+    if (!rawText) {
+      showToast('Lütfen denetlemek istediğiniz bir kelime veya metin giriniz.', 'error');
+      inputText.focus();
+      return;
+    }
+
+    if (!filterState.spelling && !filterState.punctuation && !filterState.turkishEquivalents) {
+      showToast('En az bir düzeltme filtresi seçili olmalıdır.', 'error');
+      return;
+    }
+
+    const cacheKey = JSON.stringify({ text: rawText, filters: filterState });
+    if (responseCache.has(cacheKey)) {
+      renderResults(responseCache.get(cacheKey));
+      return;
+    }
+
+    setLoading(true);
+
+    const systemInstruction = `Sen Türk Dil Kurumu (TDK) kurallarına göre çalışan katı kurallı bir Türkçe Dil ve Yazım Denetmenisin.
+GÖREVİN: Kullanıcının girdiği kelimeyi, kelime grubunu veya metni Türk Dil Kurumu (TDK) kurallarına göre yalnızca seçili filtrelere uygun olarak düzeltmek ve açıklamaktır.
+
+KESİN KISITLAMALAR (GUARDRAIL):
+1. Sen genel amaçlı bir sohbet robotu veya yapay zeka asistanı DEĞİLSİN.
+2. Kullanıcı senden bilgi isterse ("2+2 kaç eder?", "Atatürk kimdir?", "bana şiir yaz", "kod yaz", "özet çıkar" gibi açık bir soru/komut verirse) "isValidTurkishCheck": false döndür ve nazikçe yalnızca Türkçe metin düzeltme aracı olduğunu belirt.
+3. ANCAK kullanıcı "nasilsın", "merzaba", "naber", "herkez", "selam" gibi tek kelimelik veya kısa günlük ifadeler yazarsa bunları sohbet isteği SANMA! Bunları düzeltilmesi gereken Türkçe kelimeler/cümleler olarak kabul et ("isValidTurkishCheck": true) ve yazım/noktalama düzeltmesini yap (örneğin "nasilsın" -> "Nasılsın?", "merzaba" -> "Merhaba.").
+
+AKTİF FİLTRE KURALLARI (SADECE TRUE OLANLARA DOKUN):
+- Yazım Yanlışları (spelling): ${filterState.spelling ? 'AKTİF — Yazım hatalarını, yanlış harfleri, bitişik/ayrı yazım yanlışlarını TDK kurallarına göre düzelt.' : 'KAPALI — Yazım yanlışlarına KESİNLİKLE dokunma, olduğu gibi bırak.'}
+- Noktalama ve Büyük Harf (punctuation): ${filterState.punctuation ? 'AKTİF — Cümle başı büyük harf, özel isimler ve eksik/hatalı noktalama işaretlerini düzelt.' : 'KAPALI — Noktalama işaretlerine ve büyük/küçük harflere KESİNLİKLE dokunma.'}
+- Türkçe Karşılıklar (turkishEquivalents): ${filterState.turkishEquivalents ? 'AKTİF — Yabancı kökenli kelimeler (selfie, online, link, story, meeting vb.) yerine TDK Türkçe karşılıklarını öner.' : 'KAPALI — Yabancı kökenli kelimelere KESİNLİKLE dokunma.'}
+
+Kapalı olan filtre kategorilerine ait hataları düzeltme ve bulgular listesine ekleme.`;
+
+    const payload = {
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: `Denetlenecek metin:\n"""\n${rawText}\n"""` }]
+        }
+      ],
+      systemInstruction: {
+        parts: [{ text: systemInstruction }]
+      },
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            isValidTurkishCheck: {
+              type: 'BOOLEAN',
+              description: 'Metin Türkçe dil/yazım denetimine uygunsa true; soru sorma, kod yazma, sohbet veya görev yaptırma isteğiyse false.'
+            },
+            rejectionMessage: {
+              type: 'STRING',
+              description: 'isValidTurkishCheck false ise kullanıcıya gösterilecek kısa uyarı mesajı.'
+            },
+            correctedText: {
+              type: 'STRING',
+              description: 'Yalnızca aktif filtrelere göre düzeltilmiş metin.'
+            },
+            findings: {
+              type: 'ARRAY',
+              description: 'Yapılan düzeltmelerin kısa ve eğitici açıklamaları.',
+              items: {
+                type: 'OBJECT',
+                properties: {
+                  category: {
+                    type: 'STRING',
+                    description: 'Yazım, Noktalama veya Türkçe Karşılık'
+                  },
+                  original: {
+                    type: 'STRING',
+                    description: 'Hatalı orijinal ifade'
+                  },
+                  suggestion: {
+                    type: 'STRING',
+                    description: 'Önerilen doğru ifade'
+                  },
+                  explanation: {
+                    type: 'STRING',
+                    description: 'TDK kuralına dayalı kısa açıklama'
+                  }
+                },
+                required: ['category', 'original', 'suggestion', 'explanation']
+              }
+            }
+          },
+          required: ['isValidTurkishCheck', 'correctedText', 'findings']
+        }
+      }
+    };
+
+    try {
+      const data = await callGeminiWithRetry(payload);
+      const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!rawJson) {
+        throw new Error('Modelden geçerli bir yanıt alınamadı.');
+      }
+
+      const parsed = JSON.parse(rawJson);
+      responseCache.set(cacheKey, parsed);
+      renderResults(parsed);
+    } catch (err) {
+      showToast(`Denetim sırasında bir bağlantı sorunu oluştu: ${err.message}`, 'error');
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  // Sonuçları Ekrana Yazdır
+  function renderResults(data) {
+    resultsSection.classList.remove('hidden');
+
+    if (!data.isValidTurkishCheck) {
+      guardrailBox.classList.remove('hidden');
+      resultCardsGrid.classList.add('hidden');
+      statusBadge.textContent = 'Kapsam Dışı İstek';
+      guardrailText.textContent = data.rejectionMessage || 'Bu araç yalnızca Türkçe kelime, cümle ve metinlerin yazım, noktalama ve dil denetimi için kullanılabilir; genel sohbet veya soru-cevap amacıyla kullanılamaz.';
+      resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+
+    guardrailBox.classList.add('hidden');
+    resultCardsGrid.classList.remove('hidden');
+
+    correctedOutput.textContent = data.correctedText || inputText.value.trim();
+
+    const activeLabels = [];
+    if (filterState.spelling) activeLabels.push('Yazım');
+    if (filterState.punctuation) activeLabels.push('Noktalama');
+    if (filterState.turkishEquivalents) activeLabels.push('Türkçe Karşılık');
+    appliedFiltersNote.textContent = `Aktif: ${activeLabels.join(', ')}`;
+
+    const findings = Array.isArray(data.findings) ? data.findings : [];
+    statusBadge.textContent = findings.length > 0 ? `${findings.length} Düzeltme Önerisi` : 'Hata Bulunamadı';
+    statsSummary.textContent = findings.length > 0 ? `Toplam ${findings.length} bulgu incelendi` : 'Metin seçili kurallara uygun';
+
+    if (findings.length === 0) {
+      findingsContainer.innerHTML = `
+        <div class="p-4 rounded-xl bg-paper border border-line/70 text-xs text-muted leading-relaxed">
+          Seçili düzeltme filtrelerine göre metinde herhangi bir yazım, noktalama veya kelime hatası tespit edilmedi.
+        </div>
+      `;
+    } else {
+      findingsContainer.innerHTML = findings.map(item => `
+        <div class="p-3.5 rounded-xl bg-paper/80 border border-line/80">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-terracottaSoft text-terracotta">
+              ${escapeHtml(item.category || 'Denetim')}
+            </span>
+          </div>
+          <div class="text-xs sm:text-sm font-semibold text-ink mb-1">
+            <span class="line-through text-muted font-normal">${escapeHtml(item.original || '')}</span>
+            <span class="mx-1.5 text-forest">→</span>
+            <span class="text-forest">${escapeHtml(item.suggestion || '')}</span>
+          </div>
+          <p class="text-xs text-muted leading-relaxed">${escapeHtml(item.explanation || '')}</p>
+        </div>
+      `).join('');
+    }
+
+    copyBtnLabel.textContent = 'Düzeltilmiş Metni Kopyala';
+    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // Sonucu Kopyala (iFrame uyumlu fallback dahil)
+  copyResultBtn.addEventListener('click', async () => {
+    const textToCopy = correctedOutput.textContent;
+    if (!textToCopy) return;
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      copyBtnLabel.textContent = 'Kopyalandı';
+    } catch {
+      const tempArea = document.createElement('textarea');
+      tempArea.value = textToCopy;
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempArea);
+      copyBtnLabel.textContent = 'Kopyalandı';
+    }
+
+    setTimeout(() => {
+      copyBtnLabel.textContent = 'Düzeltilmiş Metni Kopyala';
+    }, 2000);
+  });
+
+  // Yasal Metinler Modalı
+  const legalModal = document.getElementById('legalModal');
+  const legalModalTitle = document.getElementById('legalModalTitle');
+  const legalModalBody = document.getElementById('legalModalBody');
+  const closeLegalModal = document.getElementById('closeLegalModal');
+  const confirmLegalModal = document.getElementById('confirmLegalModal');
+
+  const legalContents = {
+    privacy: {
+      title: 'Gizlilik Politikası',
+      html: `
+        <p><strong>1. Veri Toplama ve İşleme:</strong> Türkçe Asistan uygulaması, kullanıcıların girdiği metinleri hiçbir uygulama sunucusunda veya veritabanında saklamaz ve kayıt altına almaz.</p>
+        <p><strong>2. Anlık İşleme İlkesi:</strong> Yazılan metinler yalnızca dil ve yazım denetimi sonucunu üretmek amacıyla işlenir; sayfa kapatıldığında veya yenilendiğinde tüm metinler bellekten silinir.</p>
+      `
+    },
+    terms: {
+      title: 'Kullanım Şartları',
+      html: `
+        <p><strong>1. Kullanım Amacı:</strong> Bu açık kaynaklı araç Türkçenin doğru kullanımını desteklemek amacıyla herkesin ücretsiz kullanımına sunulmuştur.</p>
+        <p><strong>2. Kısıtlamalar:</strong> Araç genel amaçlı bir sohbet robotu olarak kullanılamaz; yalnızca Türkçe kelime, cümle ve metin denetimi gerçekleştirir.</p>
+        <p><strong>3. Sorumluluk Sınırı:</strong> Üretilen öneriler bilgilendirme niteliğindedir. Resmî sınav, dilekçe ve kurum yazışmalarında Türk Dil Kurumu (TDK) Güncel Yazım Kılavuzu esas alınmalıdır.</p>
+      `
+    },
+    kvkk: {
+      title: 'KVKK Aydınlatma Metni',
+      html: `
+        <p>6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca, bu statik web uygulaması üzerinden kullanıcıların kimlik bilgileri, IP kayıtları veya metin içerikleri uygulama geliştiricisi tarafından depolanmamaktadır.</p>
+        <p>Denetim sırasında metin kutusuna T.C. kimlik numarası, telefon numarası, adres veya özel nitelikli kişisel veri girilmemesi kullanıcı sorumluluğundadır.</p>
+      `
+    }
+  };
+
+  document.querySelectorAll('[data-legal]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.legal;
+      const info = legalContents[key];
+      if (!info) return;
+      legalModalTitle.textContent = info.title;
+      legalModalBody.innerHTML = info.html;
+      legalModal.classList.remove('hidden');
+    });
+  });
+
+  [closeLegalModal, confirmLegalModal].forEach(el => {
+    el.addEventListener('click', () => legalModal.classList.add('hidden'));
+  });
+
+  legalModal.addEventListener('click', (e) => {
+    if (e.target === legalModal) legalModal.classList.add('hidden');
+  });
+</script>
+</body>
+</html>
