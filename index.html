@@ -76,11 +76,10 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button id="headerApiBtn" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line bg-paper hover:bg-forestSoft hover:text-forest text-xs font-semibold transition">
-          <span id="apiStatusDot" class="w-2 h-2 rounded-full bg-terracotta"></span>
-          <span id="apiStatusText">API Anahtarı Gerekli</span>
-        </button>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-line bg-paper text-xs font-semibold text-forest">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>API Hazır</span>
+        </span>
       </div>
     </div>
   </header>
@@ -101,26 +100,6 @@
         Metnini aşağıya yaz veya yapıştır; seçtiğin filtrelere göre yazım, noktalama ve Türkçe karşılık denetimini anında gerçekleştir.
       </p>
     </section>
-
-    <!-- API Anahtarı Ayar Kutusu (Üstten veya Alttan Açılabilir) -->
-    <div id="apiKeyPanel" class="hidden mb-6 p-4 sm:p-5 rounded-2xl bg-card border border-line glass-shadow flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-      <div class="text-xs text-muted leading-relaxed">
-        <strong class="text-ink text-sm block mb-0.5">Ücretsiz Gemini API Anahtarı</strong>
-        <span>
-          Denetimi çalıştırmak için
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-forest font-semibold underline underline-offset-2 hover:text-forestDark">Google AI Studio</a>
-          üzerinden ücretsiz bir API anahtarı alıp aşağıya yapıştırabilirsiniz. Anahtar yalnızca kendi tarayıcınızda saklanır.
-        </span>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <input id="customApiKeyInput" type="password" placeholder="AIzaSy..."
-          class="px-3 py-2 text-xs rounded-xl border border-line bg-paper text-ink outline-none focus:border-forest w-56">
-        <button id="saveApiKeyBtn" type="button"
-          class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-semibold hover:bg-forestDark transition">
-          Kaydet
-        </button>
-      </div>
-    </div>
 
     <!-- Çalışma Alanı Kartı -->
     <section class="bg-card border border-line rounded-2xl glass-shadow overflow-hidden">
@@ -316,14 +295,7 @@
           <button type="button" data-legal="privacy" class="hover:text-forest underline underline-offset-2">Gizlilik Politikası</button>
           <button type="button" data-legal="terms" class="hover:text-forest underline underline-offset-2">Kullanım Şartları</button>
           <button type="button" data-legal="kvkk" class="hover:text-forest underline underline-offset-2">KVKK Aydınlatma Metni</button>
-          <span class="text-line">|</span>
-          <button id="toggleApiPanelBtn" type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-line bg-paper hover:bg-forestSoft hover:text-forest font-semibold transition">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
-            </svg>
-            <span>API Ayarı</span>
-          </button>
+
         </div>
       </div>
     </div>
@@ -350,9 +322,8 @@
   </div>
 
 <script>
-  // İsteğe bağlı gömülü anahtar (genel paylaşımda boş bırakılır; her kullanıcı kendi anahtarını tarayıcıya kaydeder)
-  const apiKey = "";
-  const STORAGE_KEY = 'turkce_asistan_gemini_api_key';
+  // Sabit tanımlı API anahtarı (kullanıcıdan istenmez)
+  const apiKey = "AQ.Ab8RN6J_PWL9qHDxyQpkD7FpouSXY64RPLZglbeL6UU5QXTltg";
 
   // DOM Elemanları
   const inputText = document.getElementById('inputText');
@@ -384,65 +355,9 @@
   // Önbellek (Aynı metin ve filtre için anında sonuç)
   const responseCache = new Map();
 
-  // API Anahtarı Yönetimi
-  const toggleApiPanelBtn = document.getElementById('toggleApiPanelBtn');
-  const headerApiBtn = document.getElementById('headerApiBtn');
-  const apiStatusDot = document.getElementById('apiStatusDot');
-  const apiStatusText = document.getElementById('apiStatusText');
-  const apiKeyPanel = document.getElementById('apiKeyPanel');
-  const customApiKeyInput = document.getElementById('customApiKeyInput');
-  const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
-
   function getActiveApiKey() {
-    return localStorage.getItem(STORAGE_KEY) || localStorage.getItem('aal_gemini_api_key') || apiKey;
+    return apiKey;
   }
-
-  function updateApiStatusUI() {
-    const active = Boolean(getActiveApiKey());
-    if (active) {
-      apiStatusDot.classList.remove('bg-terracotta');
-      apiStatusDot.classList.add('bg-emerald-500');
-      apiStatusText.textContent = 'API Anahtarı Hazır';
-    } else {
-      apiStatusDot.classList.remove('bg-emerald-500');
-      apiStatusDot.classList.add('bg-terracotta');
-      apiStatusText.textContent = 'API Anahtarı Gerekli';
-    }
-  }
-
-  const savedKey = getActiveApiKey();
-  if (savedKey) customApiKeyInput.value = savedKey;
-  updateApiStatusUI();
-
-  function toggleApiPanel(forceOpen = null) {
-    if (forceOpen === true) {
-      apiKeyPanel.classList.remove('hidden');
-    } else if (forceOpen === false) {
-      apiKeyPanel.classList.add('hidden');
-    } else {
-      apiKeyPanel.classList.toggle('hidden');
-    }
-    if (!apiKeyPanel.classList.contains('hidden')) {
-      apiKeyPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    }
-  }
-
-  toggleApiPanelBtn.addEventListener('click', () => toggleApiPanel());
-  headerApiBtn.addEventListener('click', () => toggleApiPanel());
-
-  saveApiKeyBtn.addEventListener('click', () => {
-    const val = customApiKeyInput.value.trim();
-    if (val) {
-      localStorage.setItem(STORAGE_KEY, val);
-      showToast('API anahtarı tarayıcı belleğine kaydedildi.', 'success');
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem('aal_gemini_api_key');
-      showToast('Kayıtlı API anahtarı temizlendi.', 'info');
-    }
-    updateApiStatusUI();
-    apiKeyPanel.classList.add('hidden');
-  });
 
   // Filtre Butonları Etkileşimi
   const filterButtons = document.querySelectorAll('.filter-btn');
@@ -594,13 +509,6 @@
     if (!rawText) {
       showToast('Lütfen denetlemek istediğiniz bir kelime veya metin giriniz.', 'error');
       inputText.focus();
-      return;
-    }
-
-    if (!getActiveApiKey()) {
-      showToast('Devam etmek için yukarıdaki alana ücretsiz Gemini API anahtarınızı girip kaydedin.', 'error');
-      toggleApiPanel(true);
-      customApiKeyInput.focus();
       return;
     }
 
